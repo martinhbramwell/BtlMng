@@ -21,10 +21,13 @@ class ReturnablesBatchTransfers(Document):
 	def before_submit(self):
 		print(f"""<<<<<<<<<< before submit >>>>>>>>\n{self.direction}""")
 
+		RETURNING = "Cliente >> Sucios"
+		FILLING = "Sucios >> Llenos"
+
 		company = frappe.db.get_single_value('Global Defaults', 'default_company')
 		defaults = frappe.db.get_value('Company', company, ['envases_sucios', 'envases_llenos'], as_dict=1)
 		sqlSucioLlenoLocations = f"""
-			SELECT W.name, if(W.account = '{defaults.envases_sucios}', "Cliente >> Sucios", "Sucios >> Llenos") as direction
+			SELECT W.name, if(W.account = '{defaults.envases_sucios}', "{RETURNING}", "{FILLING}") as direction
 			  FROM `tabWarehouse` W
 			 WHERE W.parent_warehouse = 'Envases Iridium Blue - LSSA'
 			   AND W.account IN (
@@ -34,18 +37,31 @@ class ReturnablesBatchTransfers(Document):
 	  """
 
 		dictSucioLlenoLocations = frappe.db.sql(sqlSucioLlenoLocations, as_dict=1)
+		print(dictSucioLlenoLocations)
+
 		directionLookUp = {}
 		for location in dictSucioLlenoLocations:
 			directionLookUp[location.direction] = location.name
 
+		print(f"Location : {directionLookUp[self.direction]}")
+
+		# report = """"""
+		# sep = """\n"""
+
+		sourceRules = frappe._dict({})
+		sourceRules[RETURNING] = frappe._dict({ "reject": [ directionLookUp[RETURNING], directionLookUp[FILLING] ], "require": [] })
+		sourceRules[FILLING] = frappe._dict({ "reject": [ directionLookUp[FILLING] ], "require": [ directionLookUp[RETURNING] ] })
+
 		validTransfers = frappe._dict({})
-		report = """"""
-		sep = """\n"""
 		for rtbl in self.customer_returnables:
-			print("returnable... ")
-			print(f"   - Selected: {rtbl.selected}\n   - S/N: {rtbl.serial_number}\n   - Location: {rtbl.location}\n   - Consignment: {rtbl.consignment}")
-			# print(json.dumps(rtbl, indent=4, default=vars))
-			if (rtbl.selected):
+			if sourceRules[self.direction].require and rtbl.consignment not in sourceRules[self.direction].require:
+				print(f"Failed requirement : S/N: {rtbl.serial_number}  -- Consignment: {rtbl.consignment}")
+			elif sourceRules[self.direction].reject and rtbl.consignment in sourceRules[self.direction].reject:
+				print(f"         Rejecting : S/N: {rtbl.serial_number}  -- Consignment: {rtbl.consignment}")
+			else:
+				print(f"        Processing : S/N: {rtbl.serial_number}  -- Consignment: {rtbl.consignment}")
+				# print(f"\nLocation: {rtbl.location} VS Direction: {self.direction}  ({directionLookUp[self.direction]) ")
+
 				if rtbl.consignment in validTransfers:
 					validTransfers[rtbl.consignment].SNs = validTransfers[rtbl.consignment]['SNs'] + "\n" + rtbl.serial_number
 				else:
@@ -54,19 +70,31 @@ class ReturnablesBatchTransfers(Document):
 
 				validTransfers[rtbl.consignment].count += 1
 
-			# rtbl.location = rtbl.consignment
+				# rtbl.location = rtbl.consignment
+
+		# frappe.throw(f"""\n\n\n ### customer_returnables: \n* * * SERVERSIDE CURTAILED * * * """)
 
 		stock_entry = frappe.get_doc({
 		  'doctype': 'Stock Entry',
 		  'docstatus': 0,
-		  'stock_entry_type': 'Material Transfer'
+		  'stock_entry_type': 'Material Transfer',
+		  'to_warehouse': directionLookUp[self.direction],
+		  'from_warehouse': list(validTransfers.keys())[0] if len(validTransfers) == 1 else None
 		})
+
+		# if len(validTransfers) == 1:
+			# print('validTransfer')
+			# print()
+		# stock_entry['from_warehouse'] = 
+			# stock_entry['to_warehouse'] = validTransfers[0] if len(validTransfers) == 1 else ""
 
 		items = []
 		for source in validTransfers:
 			stock_entry.append('items', {
 			  's_warehouse': source,
 			  't_warehouse': directionLookUp[self.direction],
+			  'basic_rate': 0.01,
+			  'valuation_rate': 0.01,
 			  'item_code': "FICHA - para envase IB de 5GL",
 			  'serial_no': validTransfers[source].SNs,
 			  'qty': validTransfers[source].count
@@ -79,10 +107,14 @@ class ReturnablesBatchTransfers(Document):
    #      'qty': validTransfers[source].count
 			# }
 			# items.append(stock_entry_item)
-			print(f"Transfer {validTransfers[source]['count']} ({validTransfers[source]['SNs']}) from {source} to {directionLookUp[self.direction]}")
+			print(f"Transfer {validTransfers[source]['count']} from {source} to {directionLookUp[self.direction]}\n{validTransfers[source]['SNs']}")
 
 		# stock_entry.append('items', items)
+
+		# frappe.throw(f"""\n\n\n ### customer_returnables: \n* * * SERVERSIDE CURTAILED * * * """)
+
 		stock_entry.save()
+		print(stock_entry)
 		stock_entry.submit()
 
 		# # frappe.throw(f"""\n\n\n ### customer_returnables: {stock_entry}\n* * * SERVERSIDE CURTAILED * * * """)
