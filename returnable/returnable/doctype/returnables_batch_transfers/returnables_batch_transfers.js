@@ -60,11 +60,10 @@ const after_save = () => {
     // prepare_globals(event);
 };
 
-const before_save = () => {
+const before_save = frm => {
     const event = "before_save";
-    console.log(`########################## -->| ${event} |<-- ############################ ${this.frm.docname}`);
+    console.log(`########################## -->| ${event} |<-- ############################ ${frm.docname}`);
 
-    const { frm } = this;
     const { doc, is_wrong, is_anomaly } = frm;
     const { direction, docstatus } = doc;
 
@@ -87,21 +86,20 @@ const before_save = () => {
         doc.customer_returnables[idx].location = `<p style='color:${color};'>${consignment}</p>`
         doc.customer_returnables[idx].selected = selected;
 
-        this.frm.fields_dict.customer_returnables.grid.grid_rows[idx].select(selected);
-        this.frm.fields_dict.customer_returnables.grid.grid_rows[idx].refresh_check();
+        frm.fields_dict.customer_returnables.grid.grid_rows[idx].select(selected);
+        frm.fields_dict.customer_returnables.grid.grid_rows[idx].refresh_check();
     }
 
 
     return;
 };
 
-const before_submit = () => {
+const before_submit = frm => {
     const method = "before_submit";
     console.log(`########################## -->| ${method} |<-- ############################`);
 
-    this.frm.route_consignment_locations = "";
+    frm.route_consignment_locations = "";
 
-    const { frm } = this;
     const { doc } = frm;
     console.dir(doc);
     // const { customer_returnables } = doc;
@@ -130,12 +128,11 @@ const before_submit = () => {
     // frappe.validated = false;
 };
 
-const fillCustomerReturnablesChildTable = (event) => {
+const fillCustomerReturnablesChildTable = (frm, event) => {
     const method = "fillCustomerReturnablesChildTable";
     console.log(`##########################->| ${method} |<-###############################`);
 
     // unStore();
-    const { frm } = this;
     const { doc } = frm;
     let { route_consignment_locations } = frm;
     let { customer_returnables } = doc;
@@ -173,13 +170,12 @@ const fillCustomerReturnablesChildTable = (event) => {
         doc.anomalies = "";
     }
     frm.refresh_field('anomalies')
-    if ( event !== 'prepare_globals' ) frm.events.repaintcntr();
+    if ( event !== 'prepare_globals' ) frm.events.repaintcntr(frm);
 }
 
-const getRouteCustomersExistingReturnables = (event) => {
+const getRouteCustomersExistingReturnables = (frm, event) => {
     const method = "getRouteCustomersExistingReturnables";
     console.log(`##########################->| ${method} |<-###############################`);
-    const { frm } = this;
     const { doc } = frm;
     let { delivery_trip } = doc;
 
@@ -213,20 +209,19 @@ const getRouteCustomersExistingReturnables = (event) => {
     }
 };
 
-const rePaintChildTable = (event) => {
-    console.log(`******** docstatus: ${this.frm.doc.docstatus}`);
+const rePaintChildTable = (frm, event) => {
+    console.log(`******** docstatus: ${frm.doc.docstatus}`);
     const method = "rePaintChildTable";
     console.log(`########################## -->| ${method}: ${event} |<-- ############################`);
     if (event === "after_save") {
-        this.frm.doc.serial_numbers += ",";
+        frm.doc.serial_numbers += ",";
     }
 
-    const { frm } = this;
     const { doc, is_wrong, is_anomaly } = frm;
     const { direction, docstatus } = doc;
 
-    this.frm.refresh_field('serial_numbers');
-    console.log(this.frm.doc.serial_numbers);
+    frm.refresh_field('serial_numbers');
+    console.log(frm.doc.serial_numbers);
     for ( let idx = 0; idx < frm.is_wrong.length; idx += 1) {
         let { consignment, location } = doc.customer_returnables[idx];
         console.log(`(RPC) ******** consignment: ${consignment},  location: ${location}`);
@@ -242,18 +237,18 @@ const rePaintChildTable = (event) => {
         doc.customer_returnables[idx].location = `<p style='color:${color};'>${consignment}</p>`
         doc.customer_returnables[idx].selected = selected;
 
-        this.frm.fields_dict.customer_returnables.grid.grid_rows[idx].select(selected);
-        this.frm.fields_dict.customer_returnables.grid.grid_rows[idx].refresh_check();
+        frm.fields_dict.customer_returnables.grid.grid_rows[idx].select(selected);
+        frm.fields_dict.customer_returnables.grid.grid_rows[idx].refresh_check();
     }
-    console.dir(this.frm);
-    this.frm.refresh_field('customer_returnables');
-    this.frm.refresh();
+    console.dir(frm);
+    frm.refresh_field('customer_returnables');
+    frm.refresh();
 };
 
-const delivery_trip = () => {
+const delivery_trip = frm => {
     const event = "delivery_trip";
     console.log(`##########################->| ${event} |<-###############################`);
-    getRouteCustomersExistingReturnables(event);
+    getRouteCustomersExistingReturnables(frm, event);
 };
 
 const extractValidSerialNumbers = (serial_numbers, lookup) => {
@@ -265,9 +260,9 @@ const extractValidSerialNumbers = (serial_numbers, lookup) => {
     return valids.sort();
 };
 
-const getReturnableDisplaySettings = ctx => {
+const getReturnableDisplaySettings = (frm, ctx) => {
     const { serial_number, lookup, custody_group } = ctx;
-    const { docstatus, customer_returnables, direction } = this.frm.doc;
+    const { docstatus, customer_returnables, direction } = frm.doc;
 
     // console.log(`sn: ${serial_number},  cust: ${lookup[serial_number].warehouse}`);
     // console.log(`pw: ${lookup[serial_number].parent_warehouse},  cust: ${custody_group}`);
@@ -307,12 +302,11 @@ const getReturnableDisplaySettings = ctx => {
     }
 };
 
-const serial_numbers = () => {
+const serial_numbers = frm => {
 
     const method = "serial_numbers";
     console.log(`##########################->| ${method} |<-###############################`);
 
-    const { frm } = this;
     const { doc } = frm;
 
     const { serial_numbers, direction, customer_returnables } = doc;
@@ -343,7 +337,7 @@ const serial_numbers = () => {
 
             let rowNum = 1;
             valid_sns.forEach(serial_number => {
-                const rowSettings = getReturnableDisplaySettings({ serial_number, lookup, custody_group })
+                const rowSettings = getReturnableDisplaySettings(frm, { serial_number, lookup, custody_group })
                 console.log("rowSettings")
                 console.dir(rowSettings)
 
@@ -357,7 +351,7 @@ const serial_numbers = () => {
             // return;
             frm.refresh_field('customer_returnables')
             frm.refresh_fields();
-            if ( event !== 'prepare_globals' ) frm.events.repaintcntr();
+            if ( event !== 'prepare_globals' ) frm.events.repaintcntr(frm);
         }
     }
 
@@ -365,11 +359,10 @@ const serial_numbers = () => {
 
 };
 
-const prepare_globals = (event) => {
+const prepare_globals = (frm, event) => {
     console.log(`########################## -->| prepare_globals |<-- ############################`);
     // unStore();
 
-    const { frm } = this;
     const { doc } = frm;
     let { AllSerialNumbers, route_consignment_locations } = frm;
 
@@ -415,48 +408,48 @@ const prepare_globals = (event) => {
             console.dir(route_consignment_locations)
             // store();
 
-            serial_numbers(event);
+            serial_numbers(frm);
 
             // TESTIT fillCustomerReturnablesChildTable(event)
 
-            frm.events.repaintcntr();
+            frm.events.repaintcntr(frm);
 
         }
     });
 };
 
-const onload = () => {
+const onload = frm => {
     const event = "onload";
-    console.log(`########################## -->| ${event} |<-- ############################ ${this.frm.docname} -->|`);
+    console.log(`########################## -->| ${event} |<-- ############################ ${frm.docname} -->|`);
     // console.dir(this);
 };
 
-const onload_post_render = () => {
+const onload_post_render = frm => {
     const event = "onload_post_render";
-    console.log(`########################## -->| ${event} |<-- ############################ ${this.frm.docname} -->|`);
+    console.log(`########################## -->| ${event} |<-- ############################ ${frm.docname} -->|`);
     // this.frm.doc.addEventListener(REPAINT, paintEventListener);
     // console.dir(this);
 
-    prepare_globals(event);
+    prepare_globals(frm, event);
 };
 
-const setup = () => {
+const setup = frm => {
     const event = "setup";
-    console.log(`########################## -->| ${event} |<-- ############################ ${this.frm.docname}`);
+    console.log(`########################## -->| ${event} |<-- ############################ ${frm.docname}`);
     // localStorage.setItem(this.frm.docname, JSON.stringify(emptyStore, null, 2));
     // console.dir(this);
 };
 
-const direction = () => {
+const direction = frm => {
     const event = "direction";
-    console.log(`########################## -->| ${event} |<-- ############################ ${this.frm.docname}`);
-    serial_numbers(event)
+    console.log(`########################## -->| ${event} |<-- ############################ ${frm.docname}`);
+    serial_numbers(frm)
 };
 
-const repaintcntr = (event) => {
+const repaintcntr = (frm, event) => {
     const method = "repaintcntr";
     console.log(`########################## -->| ${method}: ${event} |<-- ############################`);
-    rePaintChildTable(event)
+    rePaintChildTable(frm, event)
 };
 
 frappe.ui.form.on('Returnables Batch Transfers', {
@@ -472,9 +465,8 @@ frappe.ui.form.on('Returnables Batch Transfers', {
     repaintcntr
 });
 
-const removeUnwantedSerialNumbers = () => {
+const removeUnwantedSerialNumbers = frm => {
     console.log("called :: removeUnwantedSerialNumbers");
-    const { frm } = this;
     const { doc } = frm;
 
     console.dir(doc.serial_numbers);
@@ -491,7 +483,7 @@ const removeUnwantedSerialNumbers = () => {
     frm.refresh_field('serial_numbers')
     frm.refresh_field('valid_sn')
 
-    serial_numbers('deleted rows')
+    serial_numbers(frm)
 };
 
 
@@ -499,6 +491,7 @@ const TICK_RESOLUTION = 500; // in ms
 const TIMER_LENGTH = 1;      // multiples of TICK_RESOLUTION
 let endTime = 0;
 let timeHdl = 0;
+let timerFrm = null;    // the form whose rows were removed
 class shortDelay {
     constructor(name, level) {
         endTime = 0;
@@ -506,7 +499,8 @@ class shortDelay {
         this.tick = this.tick.bind(this);
     }
 
-    startStopTimer(delay) {
+    startStopTimer(frm, delay) {
+        timerFrm = frm;
         endTime = performance.now() + Number(delay);        
         this.tick();
         return `Started... ${delay}`
@@ -523,7 +517,7 @@ class shortDelay {
             console.log(" ... we're done!");
             frappe.confirm(
                 '¿Está seguro de que desea que esos números de serie se eliminen de la lista que escribió?',
-                () => removeUnwantedSerialNumbers(),
+                () => removeUnwantedSerialNumbers(timerFrm),
                 () => frappe.show_alert('Se ha decidido dejar los números de serie como están.!')
             )
 
@@ -537,7 +531,7 @@ const customer_returnables_remove = (frm, cdt, cdn) => {
     const method = "customer_returnables_remove";
     // console.log(`########################## -->| ${method} |<-- ############################`);
     frm.refresh_field('customer_returnables')
-    aDelay.startStopTimer(TIMER_LENGTH * TICK_RESOLUTION);
+    aDelay.startStopTimer(frm, TIMER_LENGTH * TICK_RESOLUTION);
 };
 
 frappe.ui.form.on('Consigned Returnable', {
