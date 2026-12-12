@@ -97,6 +97,7 @@ class ReturnablesBatchTransfers(Document):
 			  'valuation_rate': 0.01,
 			  'item_code': "FICHA - para envase IB de 5GL",
 			  'serial_no': validTransfers[source].SNs,
+			  'use_serial_batch_fields': 1,   # ERPNext 15+: the tokens are in serial_no; 13 ignores it
 			  'qty': validTransfers[source].count
 			})
 			# stock_entry_item = {
