@@ -78,8 +78,8 @@ class ReturnablesBatchTransfers(Document):
 		  'doctype': 'Stock Entry',
 		  'docstatus': 0,
 		  'stock_entry_type': 'Material Transfer',
-			'to_warehouse': directionLookUp[self.direction],
-			'from_warehouse': list(validTransfers.keys())[0] if len(validTransfers) == 1 else None
+		  'to_warehouse': directionLookUp[self.direction],
+		  'from_warehouse': list(validTransfers.keys())[0] if len(validTransfers) == 1 else None
 		})
 
 		# if len(validTransfers) == 1:
@@ -93,8 +93,11 @@ class ReturnablesBatchTransfers(Document):
 			stock_entry.append('items', {
 			  's_warehouse': source,
 			  't_warehouse': directionLookUp[self.direction],
+			  'basic_rate': 0.01,
+			  'valuation_rate': 0.01,
 			  'item_code': "FICHA - para envase IB de 5GL",
 			  'serial_no': validTransfers[source].SNs,
+			  'use_serial_batch_fields': 1,   # ERPNext 15+: the tokens are in serial_no; 13 ignores it
 			  'qty': validTransfers[source].count
 			})
 			# stock_entry_item = {
@@ -112,6 +115,7 @@ class ReturnablesBatchTransfers(Document):
 		# frappe.throw(f"""\n\n\n ### customer_returnables: \n* * * SERVERSIDE CURTAILED * * * """)
 
 		stock_entry.save()
+		print(stock_entry)
 		stock_entry.submit()
 
 		# # frappe.throw(f"""\n\n\n ### customer_returnables: {stock_entry}\n* * * SERVERSIDE CURTAILED * * * """)
